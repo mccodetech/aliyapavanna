@@ -454,7 +454,7 @@
         </div>
       </section>
 
-      <!-- ================= FEES (UPGRADED WITH MULTI-MONTH, CUSTOM COUNT & YEAR/MONTH GRID) ================= -->
+      <!-- ================= FEES (UPGRADED WITH MULTI-MONTH, COMBINED WHATSAPP & YEAR/MONTH GRID) ================= -->
       <section id="tab-fees" class="hidden space-y-4">
         
         <!-- 1. Record Fee Payment Form -->
@@ -488,7 +488,7 @@
               <button type="submit" id="fee-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 text-xs uppercase">✓ Record Fee</button>
             </div>
 
-            <!-- Custom Count & Multi-Month Selector -->
+            <!-- Custom Count, Multi-Month Selector & Combined WhatsApp -->
             <div class="bg-gray-50 border border-gray-200 p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -507,6 +507,10 @@
                   <button type="button" onclick="clearSelectedFeeMonths()"
                     class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-2.5 py-1.5 text-[11px] font-bold">
                     Clear
+                  </button>
+                  <button type="button" onclick="sendCombinedSelectedWhatsApp()"
+                    class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 text-[11px] font-bold">
+                    WhatsApp (Selected Months)
                   </button>
                 </div>
                 <div id="fee-batch-preview" class="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1">
@@ -1810,7 +1814,7 @@
     }
 
     // ==========================================
-    // FEE MANAGEMENT (MULTI-MONTH, CUSTOM COUNT & YEAR/MONTH GRID)
+    // FEE MANAGEMENT (MULTI-MONTH, COMBINED WHATSAPP & YEAR/MONTH GRID)
     // ==========================================
     async function loadFeesTab() {
       await loadStudentsListCache();
@@ -2138,11 +2142,20 @@
       }
 
       const recordedLabels = newRecords.map(r => r.month).join(', ');
-      let msg = `${recordedLabels} ഫീസ് വിജയകരമായി രേഖപ്പെടുത്തി! (Total: ₹${newRecords.length * amount})`;
+      const totalSavedAmount = newRecords.length * amount;
+      let msg = `${recordedLabels} ഫീസ് വിജയകരമായി രേഖപ്പെടുത്തി! (Total: ₹${totalSavedAmount})`;
       if (skippedMonths.length > 0) {
         msg += `\nഇതിനകം അടച്ച മാസങ്ങൾ ഒഴിവാക്കി: ${skippedMonths.join(', ')}`;
       }
       alert(msg);
+
+      const stuObj = cachedStudents.find(s => String(s.id) === String(studentId));
+      if (stuObj && stuObj.phone) {
+        const sendCombinedNow = confirm(`ഈ മാസങ്ങളുടെ (${recordedLabels}) ആകെ ഫീസ് (₹${totalSavedAmount}) രസീത് ഒന്നിച്ചു WhatsApp-ൽ അയക്കണോ?`);
+        if (sendCombinedNow) {
+          sendCombinedFeeReceiptMalayalam(stuObj.phone, stuObj.name, recordedLabels, totalSavedAmount);
+        }
+      }
 
       selectedFeeMonths.clear();
       document.getElementById('fee-month-count').value = 1;
@@ -2150,14 +2163,61 @@
       await loadFees();
     }
 
+    function sendCombinedSelectedWhatsApp() {
+      const studentId = document.getElementById('fee-student-select').value;
+      const yearStr = document.getElementById('fee-form-year').value;
+      const perMonthAmt = Number(document.getElementById('fee-amount').value) || 0;
+
+      if (!studentId) {
+        alert("ദയവായി ഒരു വിദ്യാർത്ഥിയെ തിരഞ്ഞെടുക്കുക!");
+        return;
+      }
+
+      const monthsOrdered = ALL_MONTHS.filter(m => selectedFeeMonths.has(m));
+      if (monthsOrdered.length === 0) {
+        alert("WhatsApp അയക്കാൻ കുറഞ്ഞത് ഒരു മാസമെങ്കിലും തിരഞ്ഞെടുക്കുക!");
+        return;
+      }
+
+      const stuObj = cachedStudents.find(s => String(s.id) === String(studentId));
+      if (!stuObj || !stuObj.phone) {
+        alert("ഈ വിദ്യാർത്ഥിയുടെ ഫോൺ നമ്പർ ലഭ്യമല്ല!");
+        return;
+      }
+
+      const monthsLabel = monthsOrdered.map(m => `${m} ${yearStr}`).join(', ');
+      const totalAmt = monthsOrdered.length * perMonthAmt;
+      sendCombinedFeeReceiptMalayalam(stuObj.phone, stuObj.name, monthsLabel, totalAmt);
+    }
+
+    function sendCombinedFeeReceiptMalayalam(phone, name, monthsText, totalAmount) {
+      const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      if (!cleanPhone) {
+        alert("സാധുവായ ഫോൺ നമ്പർ കണ്ടെത്തിയില്ല!");
+        return;
+      }
+      const msg = encodeURIComponent(`അസ്സലാമു അലൈകും,\nവിദ്യാർത്ഥി ${name}-ന്റെ (${monthsText}) മാസങ്ങളിലെ മദ്റസ ഫീസ് (ആകെ ₹${totalAmount}) ലഭിച്ചിരിക്കുന്നു. നന്ദി.\n\n- മദ്റസ മാനേജ്‌മെന്റ്`);
+      window.open(`https://wa.me/91${cleanPhone}?text=${msg}`, '_blank');
+    }
+
     function sendFeeReceiptMalayalam(phone, name, month, amount) {
+      const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      if (!cleanPhone) {
+        alert("സാധുവായ ഫോൺ നമ്പർ കണ്ടെത്തിയില്ല!");
+        return;
+      }
       const msg = encodeURIComponent(`അസ്സലാമു അലൈകും,\nവിദ്യാർത്ഥി ${name}-ന്റെ ${month} മാസത്തെ മദ്റസ ഫീസ് (₹${amount}) ലഭിച്ചിരിക്കുന്നു. നന്ദി.`);
-      window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
+      window.open(`https://wa.me/91${cleanPhone}?text=${msg}`, '_blank');
     }
 
     function sendPendingFeeReminder(phone, name, year, pendingMonths, totalDue) {
+      const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
+      if (!cleanPhone) {
+        alert("സാധുവായ ഫോൺ നമ്പർ കണ്ടെത്തിയില്ല!");
+        return;
+      }
       const msg = encodeURIComponent(`അസ്സലാമു അലൈകും,\nവിദ്യാർത്ഥി ${name}-ന്റെ ${year} വർഷത്തിലെ (${pendingMonths}) മാസങ്ങളിലെ മദ്റസ ഫീസ് (ആകെ ₹${totalDue}) അടയ്ക്കാൻ ബാക്കിയുണ്ട് എന്ന് ഓർമ്മിപ്പിക്കുന്നു.\n\n- മദ്റസ മാനേജ്‌മെന്റ്`);
-      window.open(`https://wa.me/91${phone}?text=${msg}`, '_blank');
+      window.open(`https://wa.me/91${cleanPhone}?text=${msg}`, '_blank');
     }
 
     // --- LOAD STAFF ROLES & CLASSES ---
