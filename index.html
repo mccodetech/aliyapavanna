@@ -454,37 +454,68 @@
         </div>
       </section>
 
-      <!-- ================= FEES (UPGRADED WITH YEAR/MONTH GRID & PENDING TRACKER) ================= -->
+      <!-- ================= FEES (UPGRADED WITH MULTI-MONTH, CUSTOM COUNT & YEAR/MONTH GRID) ================= -->
       <section id="tab-fees" class="hidden space-y-4">
         
         <!-- 1. Record Fee Payment Form -->
-        <div id="fee-record-box" class="bg-white border border-gray-300 p-4 shadow-sm">
-          <h2 class="text-xs font-bold uppercase mb-3 border-b pb-2 text-slate-900">1. Record Fee Payment (ഫീസ് രേഖപ്പെടുത്തുക)</h2>
-          <form onsubmit="addFeePayment(event)" class="flex flex-col gap-2 sm:grid sm:grid-cols-5">
-            <select id="fee-student-select" onchange="onFeeStudentChange(this.value)" required class="w-full border p-2 text-xs bg-white font-semibold">
-              <option value="">Select Student</option>
-            </select>
-            <select id="fee-form-year" required class="w-full border p-2 text-xs bg-white font-bold">
-              <option value="2025">2025</option>
-              <option value="2026" selected>2026</option>
-              <option value="2027">2027</option>
-            </select>
-            <select id="fee-month" required class="w-full border p-2 text-xs bg-white font-semibold">
-              <option value="January">January</option>
-              <option value="February">February</option>
-              <option value="March">March</option>
-              <option value="April">April</option>
-              <option value="May">May</option>
-              <option value="June">June</option>
-              <option value="July">July</option>
-              <option value="August">August</option>
-              <option value="September">September</option>
-              <option value="October">October</option>
-              <option value="November" selected>November</option>
-              <option value="December">December</option>
-            </select>
-            <input type="number" id="fee-amount" placeholder="Amount (₹)" required class="w-full border p-2 text-xs font-mono font-bold">
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 text-xs uppercase">✓ Record Fee</button>
+        <div id="fee-record-box" class="bg-white border border-gray-300 p-4 shadow-sm space-y-3">
+          <h2 class="text-xs font-bold uppercase border-b pb-2 text-slate-900">1. Record Fee Payment (ഫീസ് രേഖപ്പെടുത്തുക)</h2>
+          <form onsubmit="addFeePayment(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+              <select id="fee-student-select" onchange="onFeeStudentChange(this.value)" required class="w-full border p-2 text-xs bg-white font-semibold">
+                <option value="">Select Student</option>
+              </select>
+              <select id="fee-form-year" onchange="updateFeeSelectionSummary()" required class="w-full border p-2 text-xs bg-white font-bold">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+              <select id="fee-month" onchange="onStartMonthSelectChange()" required class="w-full border p-2 text-xs bg-white font-semibold">
+                <option value="January">January</option>
+                <option value="February">February</option>
+                <option value="March">March</option>
+                <option value="April">April</option>
+                <option value="May">May</option>
+                <option value="June">June</option>
+                <option value="July">July</option>
+                <option value="August">August</option>
+                <option value="September">September</option>
+                <option value="October">October</option>
+                <option value="November" selected>November</option>
+                <option value="December">December</option>
+              </select>
+              <input type="number" id="fee-amount" oninput="updateFeeSelectionSummary()" placeholder="Per-Month Amount (₹)" required class="w-full border p-2 text-xs font-mono font-bold">
+              <button type="submit" id="fee-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 text-xs uppercase">✓ Record Fee</button>
+            </div>
+
+            <!-- Custom Count & Multi-Month Selector -->
+            <div class="bg-gray-50 border border-gray-200 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <label for="fee-month-count" class="font-bold text-slate-700">Months Count:</label>
+                  <input type="number" id="fee-month-count" min="1" max="12" value="1"
+                    oninput="applyCustomMonthCount(false)"
+                    class="w-16 border border-gray-300 bg-white p-1.5 text-center font-mono font-bold text-xs">
+                  <button type="button" onclick="applyCustomMonthCount(false)"
+                    class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1.5 text-[11px] font-bold">
+                    Apply Count
+                  </button>
+                  <button type="button" onclick="applyCustomMonthCount(true)"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 text-[11px] font-bold">
+                    Select Next Pending
+                  </button>
+                  <button type="button" onclick="clearSelectedFeeMonths()"
+                    class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-2.5 py-1.5 text-[11px] font-bold">
+                    Clear
+                  </button>
+                </div>
+                <div id="fee-batch-preview" class="text-[11px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1">
+                  1 Month Selected • Total: ₹0
+                </div>
+              </div>
+
+              <div id="fee-multi-month-grid" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-1.5"></div>
+            </div>
           </form>
         </div>
 
@@ -647,6 +678,7 @@
     let foodDataList = [];
     let cachedStudents = [];
     let cachedFeePayments = [];
+    let selectedFeeMonths = new Set(["November"]);
 
     // --- GATEWAY TABS ---
     function switchGateType(type) {
@@ -676,6 +708,7 @@
       } else {
         amountInput.value = '';
       }
+      renderMultiMonthSelector();
     }
 
     // --- STAFF AUTH ---
@@ -1523,10 +1556,12 @@
       cachedStudents = data || [];
       const feeSelect = document.getElementById('fee-student-select');
       if(feeSelect) {
+        const prevStudent = feeSelect.value;
         feeSelect.innerHTML = '<option value="">Select Student</option>';
         cachedStudents.forEach(s => {
           feeSelect.innerHTML += `<option value="${s.id}">${s.name} (${s.class})</option>`;
         });
+        if (prevStudent) feeSelect.value = prevStudent;
       }
     }
 
@@ -1775,7 +1810,7 @@
     }
 
     // ==========================================
-    // FEE MANAGEMENT (YEARLY MATRIX, PAID GREEN / PENDING RED)
+    // FEE MANAGEMENT (MULTI-MONTH, CUSTOM COUNT & YEAR/MONTH GRID)
     // ==========================================
     async function loadFeesTab() {
       await loadStudentsListCache();
@@ -1789,6 +1824,7 @@
         });
         if (prevClass) classFilter.value = prevClass;
       }
+      renderMultiMonthSelector();
       await loadFees();
     }
 
@@ -1815,7 +1851,126 @@
         });
       }
 
+      renderMultiMonthSelector();
       renderFeeMatrix();
+    }
+
+    function renderMultiMonthSelector() {
+      const grid = document.getElementById('fee-multi-month-grid');
+      if (!grid) return;
+
+      const studentId = document.getElementById('fee-student-select')?.value;
+      const yearStr = document.getElementById('fee-form-year')?.value || '2026';
+      const stuFees = studentId
+        ? cachedFeePayments.filter(f => String(f.student_id) === String(studentId))
+        : [];
+
+      grid.innerHTML = '';
+      ALL_MONTHS.forEach(m => {
+        const isPaid = studentId ? Boolean(isFeePaidForMonth(stuFees, m, yearStr)) : false;
+        const isSelected = selectedFeeMonths.has(m) && !isPaid;
+
+        const btnClass = isPaid
+          ? 'bg-emerald-600 text-white border-emerald-700 opacity-75 cursor-not-allowed'
+          : (isSelected
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white hover:bg-gray-100 text-gray-800 border-gray-300');
+
+        grid.innerHTML += `
+          <button type="button"
+            ${isPaid ? 'disabled' : `onclick="toggleFeeMonthSelection('${m}')"`}
+            title="${isPaid ? `${m} ${yearStr} already paid` : `Toggle ${m} ${yearStr}`}"
+            class="border px-2 py-1.5 text-[11px] font-bold text-center transition-colors ${btnClass}">
+            ${SHORT_MONTHS[m]}${isPaid ? ' ✓' : (isSelected ? ' ■' : '')}
+          </button>`;
+      });
+
+      updateFeeSelectionSummary();
+    }
+
+    function toggleFeeMonthSelection(monthName) {
+      if (selectedFeeMonths.has(monthName)) {
+        selectedFeeMonths.delete(monthName);
+      } else {
+        selectedFeeMonths.add(monthName);
+      }
+      const countInput = document.getElementById('fee-month-count');
+      if (countInput && selectedFeeMonths.size > 0) {
+        countInput.value = selectedFeeMonths.size;
+      }
+      renderMultiMonthSelector();
+    }
+
+    function onStartMonthSelectChange() {
+      const startMonth = document.getElementById('fee-month').value;
+      const count = Math.max(1, Math.min(12, Number(document.getElementById('fee-month-count')?.value) || 1));
+      if (count === 1) {
+        selectedFeeMonths = new Set([startMonth]);
+        renderMultiMonthSelector();
+      } else {
+        updateFeeSelectionSummary();
+      }
+    }
+
+    function applyCustomMonthCount(onlyPending) {
+      const countInput = document.getElementById('fee-month-count');
+      let count = parseInt(countInput.value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > 12) count = 12;
+      countInput.value = count;
+
+      const studentId = document.getElementById('fee-student-select')?.value;
+      const yearStr = document.getElementById('fee-form-year')?.value || '2026';
+      const stuFees = studentId
+        ? cachedFeePayments.filter(f => String(f.student_id) === String(studentId))
+        : [];
+
+      const startMonth = document.getElementById('fee-month').value;
+      const startIndex = Math.max(0, ALL_MONTHS.indexOf(startMonth));
+
+      const nextSet = new Set();
+      if (onlyPending) {
+        for (let offset = 0; offset < ALL_MONTHS.length && nextSet.size < count; offset++) {
+          const idx = (startIndex + offset) % ALL_MONTHS.length;
+          const m = ALL_MONTHS[idx];
+          if (!isFeePaidForMonth(stuFees, m, yearStr)) {
+            nextSet.add(m);
+          }
+        }
+      } else {
+        for (let i = 0; i < count; i++) {
+          const m = ALL_MONTHS[(startIndex + i) % ALL_MONTHS.length];
+          if (!isFeePaidForMonth(stuFees, m, yearStr)) {
+            nextSet.add(m);
+          }
+        }
+      }
+
+      selectedFeeMonths = nextSet;
+      renderMultiMonthSelector();
+    }
+
+    function clearSelectedFeeMonths() {
+      selectedFeeMonths.clear();
+      const countInput = document.getElementById('fee-month-count');
+      if (countInput) countInput.value = 1;
+      renderMultiMonthSelector();
+    }
+
+    function updateFeeSelectionSummary() {
+      const previewEl = document.getElementById('fee-batch-preview');
+      if (!previewEl) return;
+
+      const perMonthAmt = Number(document.getElementById('fee-amount')?.value) || 0;
+      const count = selectedFeeMonths.size;
+      const total = count * perMonthAmt;
+      const labelList = ALL_MONTHS.filter(m => selectedFeeMonths.has(m)).map(m => SHORT_MONTHS[m]);
+
+      if (count === 0) {
+        previewEl.innerText = "0 Months Selected • Total: ₹0";
+      } else {
+        previewEl.innerText = `${count} ${count === 1 ? 'Month' : 'Months'} (${labelList.join(', ')}) • Total: ₹${total}`;
+      }
     }
 
     function renderFeeMatrix() {
@@ -1911,39 +2066,88 @@
       document.getElementById('fee-form-year').value = yearStr;
       document.getElementById('fee-month').value = monthName;
       document.getElementById('fee-amount').value = amount;
+      document.getElementById('fee-month-count').value = 1;
+      selectedFeeMonths = new Set([monthName]);
+      renderMultiMonthSelector();
       document.getElementById('fee-record-box').scrollIntoView({ behavior: 'smooth' });
     }
 
     async function addFeePayment(e) {
       if (e) e.preventDefault();
       const studentId = document.getElementById('fee-student-select').value;
-      const monthName = document.getElementById('fee-month').value;
       const yearStr = document.getElementById('fee-form-year').value;
-      const amount = document.getElementById('fee-amount').value;
-      const fullMonthLabel = `${monthName} ${yearStr}`;
+      const amount = Number(document.getElementById('fee-amount').value);
+      const paymentDate = new Date().toISOString().split('T')[0];
 
-      const alreadyPaid = cachedFeePayments.find(f => 
-        String(f.student_id) === String(studentId) && 
-        String(f.month).toLowerCase() === fullMonthLabel.toLowerCase()
-      );
-      if (alreadyPaid) {
-        alert(`${fullMonthLabel}-ലെ ഫീസ് ഈ കുട്ടിക്ക് ഇതിനകം രേഖപ്പെടുത്തിയിട്ടുണ്ട്!`);
+      if (!studentId) {
+        alert("ദയവായി ഒരു വിദ്യാർത്ഥിയെ തിരഞ്ഞെടുക്കുക!");
         return;
       }
 
-      const { error } = await db.from('fee_payments').insert([{
-        student_id: studentId,
-        month: fullMonthLabel,
-        amount: amount,
-        status: 'paid',
-        payment_date: new Date().toISOString().split('T')[0]
-      }]);
-      if(error) alert(error.message);
-      else { 
-        alert(`${fullMonthLabel} ഫീസ് വിജയകരമായി രേഖപ്പെടുത്തി!`); 
-        document.getElementById('fee-filter-year').value = yearStr;
-        loadFees(); 
+      const monthsOrdered = ALL_MONTHS.filter(m => selectedFeeMonths.has(m));
+      if (monthsOrdered.length === 0) {
+        const fallbackMonth = document.getElementById('fee-month').value;
+        if (fallbackMonth) monthsOrdered.push(fallbackMonth);
       }
+
+      if (monthsOrdered.length === 0) {
+        alert("കുറഞ്ഞത് ഒരു മാസമെങ്കിലും തിരഞ്ഞെടുക്കുക!");
+        return;
+      }
+
+      const stuFees = cachedFeePayments.filter(f => String(f.student_id) === String(studentId));
+      const newRecords = [];
+      const skippedMonths = [];
+
+      monthsOrdered.forEach(monthName => {
+        const fullMonthLabel = `${monthName} ${yearStr}`;
+        if (isFeePaidForMonth(stuFees, monthName, yearStr)) {
+          skippedMonths.push(fullMonthLabel);
+        } else {
+          newRecords.push({
+            student_id: studentId,
+            month: fullMonthLabel,
+            amount: amount,
+            status: 'paid',
+            payment_date: paymentDate
+          });
+        }
+      });
+
+      if (newRecords.length === 0) {
+        alert(`തിരഞ്ഞെടുത്ത മാസങ്ങളുടെ (${skippedMonths.join(', ')}) ഫീസ് ഇതിനകം രേഖപ്പെടുത്തിയിട്ടുണ്ട്!`);
+        return;
+      }
+
+      const submitBtn = document.getElementById('fee-submit-btn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Saving...";
+      }
+
+      const { error } = await db.from('fee_payments').insert(newRecords);
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "✓ Record Fee";
+      }
+
+      if (error) {
+        alert("Error: " + error.message);
+        return;
+      }
+
+      const recordedLabels = newRecords.map(r => r.month).join(', ');
+      let msg = `${recordedLabels} ഫീസ് വിജയകരമായി രേഖപ്പെടുത്തി! (Total: ₹${newRecords.length * amount})`;
+      if (skippedMonths.length > 0) {
+        msg += `\nഇതിനകം അടച്ച മാസങ്ങൾ ഒഴിവാക്കി: ${skippedMonths.join(', ')}`;
+      }
+      alert(msg);
+
+      selectedFeeMonths.clear();
+      document.getElementById('fee-month-count').value = 1;
+      document.getElementById('fee-filter-year').value = yearStr;
+      await loadFees();
     }
 
     function sendFeeReceiptMalayalam(phone, name, month, amount) {
@@ -2048,6 +2252,7 @@
 
     // --- AUTO RESTORE LOGIN SESSION ---
     window.addEventListener('DOMContentLoaded', async () => {
+      renderMultiMonthSelector();
       const { data: { session } } = await db.auth.getSession();
       if (session && session.user && session.user.email) {
         await verifyStaffPermissions(session.user.email);
