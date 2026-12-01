@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-- { border-radius: 0px !important; }
+    * { border-radius: 0px !important; }
     .table-scroll { -webkit-overflow-scrolling: touch; }
     /* നമ്പർ ഇൻപുട്ടുകളിലെ സൈഡ് ആരോകൾ (Spinners) ഒഴിവാക്കുന്നു */
     input[type=number]::-webkit-inner-spin-button, 
@@ -43,7 +43,7 @@
       <form id="gate-staff-form" onsubmit="handleStaffAuth(event)" class="space-y-3">
         <div>
           <label class="block text-[11px] font-bold uppercase text-gray-600 mb-1">Email Address</label>
-          <input type="email" id="gate-staff-email" required placeholder="chembrasseri1@gmail.com" class="w-full border p-2.5 text-xs sm:text-sm outline-none focus:border-blue-600">
+          <input type="email" id="gate-staff-email" required placeholder="skssfpavannaunit@gmail.com" class="w-full border p-2.5 text-xs sm:text-sm outline-none focus:border-blue-600">
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase text-gray-600 mb-1">Password</label>
@@ -628,8 +628,8 @@
   </div>
 
   <script>
-    const SUPABASE_PROJECT_URL = "https://fbsezfumxzppjklykgpk.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_A1Iq8th04On0R5tFvoc5FQ_OHfj9xyQ";
+    const SUPABASE_PROJECT_URL = "https://qitbftjfwyrquulgdxcw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_0yCvwNHzrKcFwrSJm9zYaA_Owy_Vr83";
     const db = window.supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY);
 
     const ALL_MONTHS = [
@@ -850,7 +850,6 @@
       return (feesList || []).find(f => {
         const stored = String(f.month || '').trim().toLowerCase();
         const mLow = monthName.toLowerCase();
-        // Matches "November 2026" or legacy "November" when year is 2026
         if (stored === `${mLow} ${yearStr}`) return true;
         if (yearStr === '2026' && stored === mLow) return true;
         return false;
@@ -872,13 +871,11 @@
 
       let cardsHtml = '';
       for (let stu of students) {
-        // Attendance
         const { data: att } = await db.from('attendance').select('status').eq('student_id', stu.id);
         const totalDays = att ? att.length : 0;
         const presentDays = att ? att.filter(a => a.status === 'present').length : 0;
         const percentage = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0;
 
-        // Fees for Selected Year (Green = Paid, Red = Pending)
         const { data: fees } = await db.from('fee_payments').select('*').eq('student_id', stu.id);
         const monthlyFee = Number(stu.monthly_fee) || 0;
         let pendingMonthsCount = 0;
@@ -911,7 +908,6 @@
              </div>`
           : '';
 
-        // Exam Marks grouped by Exam Name with Total & Rank
         const stuMarks = (allMarks || []).filter(m => m.student_id === stu.id);
         const exams = [...new Set(stuMarks.map(m => m.exam_name))];
 
@@ -1910,7 +1906,6 @@
       document.getElementById('fee-pending-students-count').innerText = `${studentsWithPending} / ${studentsToShow.length}`;
     }
 
-    // ചുവപ്പ് ബട്ടണിൽ ക്ലിക്ക് ചെയ്യുമ്പോൾ മുകളിലെ ഫീസ് ഫോം തനിയെ പൂരിപ്പിക്കുന്നു
     function quickFillFeeForm(studentId, monthName, yearStr, amount) {
       document.getElementById('fee-student-select').value = studentId;
       document.getElementById('fee-form-year').value = yearStr;
@@ -1927,7 +1922,6 @@
       const amount = document.getElementById('fee-amount').value;
       const fullMonthLabel = `${monthName} ${yearStr}`;
 
-      // ഒരേ മാസം വീണ്ടും രേഖപ്പെടുത്തുന്നത് തടയുന്നു
       const alreadyPaid = cachedFeePayments.find(f => 
         String(f.student_id) === String(studentId) && 
         String(f.month).toLowerCase() === fullMonthLabel.toLowerCase()
